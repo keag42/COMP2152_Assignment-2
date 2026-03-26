@@ -12,7 +12,7 @@ import threading
 import sqlite3
 import os
 import platform
-
+import datetime
 # TODO: Print Python version and OS name (Step iii)
 print("Python Version: " + platform.python_version())
 print("Operating System: " + platform.system())
@@ -43,18 +43,18 @@ common_ports = {
 # - Destructor: prints "NetworkTool instance destroyed"
 class NetworkTool:
     def __init__(self, target: str):
-        self.target = target
+        self.__target = target
 
     @property
     def target(self):
-        return self.target
+        return self.__target
 
     @target.setter
     def target(self, value: str):
         if value == "":
             print("target value cannot be set because the variable passed in is empty")
         else:
-            self.target = value
+            self.__target = value
 
     def __del__(self):
         print("NetworkTool instance destroyed")
@@ -72,8 +72,8 @@ class NetworkTool:
 # TODO: Create the PortScanner child class that inherits from NetworkTool (Step vi)
 class PortScanner(NetworkTool):
 # - Constructor: call super().__init__(target), initialize self.scan_results = [], self.lock = threading.Lock()
-    def __init__(self, target: str):
-        super().__init__(target)
+    def __init__(self, __target: str):
+        super().__init__(__target)
         self.scan_results = []
         self.lock = threading.Lock()
 # - Destructor: print "PortScanner instance destroyed", call super().__del__()
@@ -91,12 +91,11 @@ class PortScanner(NetworkTool):
             result = sock.connect_ex((self.target, port))
             service_name = common_ports[port] if port in common_ports else 'Unknown'
             status = "Open" if result == 0 else "Closed"
-            print(f'Port: {port}, Status: {status}, Service: {service_name}')
             self.lock.acquire()
             self.scan_results.append((port, status, service_name))
             self.lock.release()
         except socket.error as e:
-            print(f'Error: {e} ')
+            print(f'Error scanning port {port}: {e} ')
         finally:
             if sock:sock.close()
 
@@ -117,14 +116,61 @@ class PortScanner(NetworkTool):
             t.join()
 
 # TODO: Create save_results(target, results) function (Step vii)
-# - Connect to scan_history.db
-# - CREATE TABLE IF NOT EXISTS scans (id, target, port, status, service, scan_date)
-# - INSERT each result with datetime.datetime.now()
-# - Commit, close
-# - Wrap in try-except for sqlite3.Error
+def save_results(target, results):
+    try:
+        connection = sqlite3.connect("scan_history.db")
+        cursor = connection.cursor()
+
+        cursor.execute('''CREATE TABLE IF NOT EXISTS scans (
+            id  INTEGER PRIMARY KEY AUTOINCREMENT,
+            target  TEXT,
+            port  INTEGER,
+            status  TEXT,
+            service  TEXT,
+            scan_date  TEXT
+            )
+        ''')
+
+        for result in results:
+            cursor.execute(
+                """
+                   INSERT INTO scans (target, port, status, service, scan_date)
+                   VALUES (?, ?, ?, ?, ?)
+                   """,
+                (
+                       target,
+                       result[0],
+                       result[1],
+                       result[2],
+                       str(datetime.datetime.now())
+                   )
+            )
+        connection.commit()
+        connection.close()
+    except sqlite3.Error as e:
+        print("DB error: ", e)
+
+
 
 
 # TODO: Create load_past_scans() function (Step viii)
+def load_past_scans():
+    try:
+        connection = sqlite3.connect("scan_history.db")
+        cursor = connection.cursor()
+        cursor.execute('''SELECT * FROM scans''')
+        rows = cursor.fetchall()
+        if not rows:
+            print("No past scans found.")
+            return
+
+        connection.close()
+        rows.sort(key=lambda x: x[2])
+        for row in rows:
+            _, target, port, status, service, scan_date = row
+            print(f"[{scan_date}] {target} : Port {port} ({service.upper()}) - {status.capitalize()}")
+    except sqlite3.Error as e: print("DB error (load past scans): ", e)
+
 # - Connect to scan_history.db
 # - SELECT all from scans
 # - Print each row in readable format
@@ -136,23 +182,40 @@ class PortScanner(NetworkTool):
 # MAIN PROGRAM
 # ============================================================
 if __name__ == "__main__":
-    pass
     # TODO: Get user input with try-except (Step ix)
-    # - Target IP (default "127.0.0.1" if empty)
-    # - Start port (1-1024)
-    # - End port (1-1024, >= start port)
-    # - Catch ValueError: "Invalid input. Please enter a valid integer."
-    # - Range check: "Port must be between 1 and 1024."
+    target = input("enter target ip: ") or "127.0.0.1"
+    try:
+        start = int(input("enter start port (1-1024): "))
+        end = int(input("enter end port (1-1024): "))
+    except ValueError:
+        print("Invalid input. Please enter a valid integer.")
+
+    if not 1024 >= start >= 1 and 1024 >= end >= 1:
+        print("Port must be between 1 and 1024.")
+
+    if not 1024 >= end >= start:
+        print("invalid input. must be between 1-1024.")
+
 
     # TODO: After valid input (Step x)
-    # - Create PortScanner object
-    # - Print "Scanning {target} from port {start} to {end}..."
-    # - Call scan_range()
-    # - Call get_open_ports() and print results
-    # - Print total open ports found
+    scanner = PortScanner(target)
+    scanner.scan_range(start, end)
+    open_ports = scanner.get_open_ports()
+
+
+    print(f"--- Scan Results for {target} ---")
+    for port, status, service in open_ports:
+        print(f"Port {port}: {status} ({service or "none"})")
+
+    print("------")
+    print(f"Total open ports found: {len(open_ports)}")
+    save_results(target, scanner.scan_results)
     # - Call save_results()
     # - Ask "Would you like to see past scan history? (yes/no): "
     # - If "yes", call load_past_scans()
+    query = input("Would you like to see past scan history? (yes/no): ")
+    if query == "yes":
+        load_past_scans()
 
 
 # Q5: New Feature Proposal
