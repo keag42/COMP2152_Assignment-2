@@ -56,12 +56,6 @@ class NetworkTool:
     def __del__(self):
         print("NetworkTool instance destroyed")
 
-
-# the @property is a decorator. it lets you to use the same name of a property, which allows you to reuse the name of the property.
-# the @target.setter can allow you to do validation on incoming data.
-# both of these allow for cleaner syntax aswell!.
-
-
 # Q1: How does PortScanner reuse code from NetworkTool?
 # extends networkTool allowing it to access target without rewriting getter & setter
 # also calls networkTools constructor intialize inherited properties.
@@ -142,7 +136,6 @@ def save_results(target, results):
     except sqlite3.Error as e:
         print("DB error: ", e)
 
-
 def load_past_scans():
     try:
         connection = sqlite3.connect("scan_history.db")
@@ -160,16 +153,7 @@ def load_past_scans():
             print(f"[{scan_date}] {target} : Port {port} ({service.upper()}) - {status.capitalize()}")
     except sqlite3.Error as e: print("DB error (load past scans): ", e)
 
-# - Connect to scan_history.db
-# - SELECT all from scans
-# - Print each row in readable format
-# - Handle missing table/db: print "No past scans found."
-# - Close connection
 
-
-# ============================================================
-# MAIN PROGRAM
-# ============================================================
 if __name__ == "__main__":
     target = input("enter target ip: ") or "127.0.0.1"
     try:
@@ -188,7 +172,6 @@ if __name__ == "__main__":
     scanner.scan_range(start, end)
     open_ports = scanner.get_open_ports()
 
-
     print(f"--- Scan Results for {target} ---")
     for port, status, service in open_ports:
         print(f"Port {port}: {status} ({service or "none"})")
@@ -196,15 +179,10 @@ if __name__ == "__main__":
     print("------")
     print(f"Total open ports found: {len(open_ports)}")
     save_results(target, scanner.scan_results)
-    # - Call save_results()
-    # - Ask "Would you like to see past scan history? (yes/no): "
-    # - If "yes", call load_past_scans()
     query = input("Would you like to see past scan history? (yes/no): ")
     if query == "yes":
         load_past_scans()
 
-
 # Q5: New Feature Proposal
-# TODO: Your 2-3 sentence description here... (Part 2, Q5)
 # I would use list comprehension, to output the status of all commonly used ports, from the list at the top.
 # Diagram: See diagram_studentID.png in the repository root
