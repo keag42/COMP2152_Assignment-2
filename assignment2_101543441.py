@@ -2,10 +2,9 @@
 Author: Keagan Cameron
 Assignment: #2
 Description: Port Scanner — A tool that scans a target machine for open network ports
-Link for instructions: https://learn.georgebrown.ca/d2l/le/content/452043/viewContent/11087003/View TODO remove this link
 """
 
-# TODO: Import the required modules (Step ii)
+
 # socket, threading, sqlite3, os, platform, datetime
 import socket
 import threading
@@ -13,13 +12,12 @@ import sqlite3
 import os
 import platform
 import datetime
-# TODO: Print Python version and OS name (Step iii)
+
 print("Python Version: " + platform.python_version())
 print("Operating System: " + platform.system())
 
-# TODO: Create the common_ports dictionary (Step iv)
-# Add a 1-line comment above it explaining what it stores
 
+# Add a 1-line comment above it explaining what it stores
 #this stores important/commonly used ports.
 common_ports = {
     21: "FTP",
@@ -36,15 +34,14 @@ common_ports = {
     8080: "HTTP-Alt"
 }
 
-# TODO: Create the NetworkTool parent class (Step v)
-# - Constructor: takes target, stores as private self.__target
-# - @property getter for target
-# - @target.setter with empty string validation
-# - Destructor: prints "NetworkTool instance destroyed"
+
 class NetworkTool:
     def __init__(self, target: str):
         self.__target = target
 
+    # Q3: What is the benefit of using @property and @target.setter?
+    # this is basically the same purpose of any getter/setter, to allow you to control the flow of data, and validate if needed.
+    # this is using a methodology from OOP called encapsulation.
     @property
     def target(self):
         return self.__target
@@ -59,32 +56,28 @@ class NetworkTool:
     def __del__(self):
         print("NetworkTool instance destroyed")
 
-# Q3: What is the benefit of using @property and @target.setter?
-# TODO: Your 2-4 sentence answer here... (Part 2, Q3)
+
 # the @property is a decorator. it lets you to use the same name of a property, which allows you to reuse the name of the property.
 # the @target.setter can allow you to do validation on incoming data.
 # both of these allow for cleaner syntax aswell!.
 
 
 # Q1: How does PortScanner reuse code from NetworkTool?
-# TODO: Your 2-4 sentence answer here... (Part 2, Q1)dc
-
-# TODO: Create the PortScanner child class that inherits from NetworkTool (Step vi)
+# extends networkTool allowing it to access target without rewriting getter & setter
+# also calls networkTools constructor intialize inherited properties.
 class PortScanner(NetworkTool):
-# - Constructor: call super().__init__(target), initialize self.scan_results = [], self.lock = threading.Lock()
     def __init__(self, __target: str):
         super().__init__(__target)
         self.scan_results = []
         self.lock = threading.Lock()
-# - Destructor: print "PortScanner instance destroyed", call super().__del__()
     def __del__(self):
         print("PortScanner instance destroyed")
         super().__del__()
     def scan_port(self, port):
-#     Q4: What would happen without try-except here?
-            ## without the try, python will throw a whole bunch of complaints.
-#     TODO: Your 2-4 sentence answer here... (Part 2, Q4)
         sock = None
+#     Q4: What would happen without try-except here?
+        # without the try, various sockets errors could occur and make it crash.
+        # so try allows us to catch, problem before crash. as we know an error message is far better than a crashed program.
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(1)
@@ -103,8 +96,8 @@ class PortScanner(NetworkTool):
         return [port_info for port_info in self.scan_results if port_info[1] == 'Open']
 
 #     Q2: Why do we use threading instead of scanning one port at a time?
-#     TODO: Your 2-4 sentence answer here... (Part 2, Q2)
-
+    # threading allows you to visit and check multiple ports at the same time.
+    # as a result it doesnt need to wait for each port to respond allowing it to be more performant.
     def scan_range(self, start_port, end_port):
         threads = []
         for port in range(start_port, end_port + 1):
@@ -115,7 +108,6 @@ class PortScanner(NetworkTool):
         for t in threads:
             t.join()
 
-# TODO: Create save_results(target, results) function (Step vii)
 def save_results(target, results):
     try:
         connection = sqlite3.connect("scan_history.db")
@@ -151,9 +143,6 @@ def save_results(target, results):
         print("DB error: ", e)
 
 
-
-
-# TODO: Create load_past_scans() function (Step viii)
 def load_past_scans():
     try:
         connection = sqlite3.connect("scan_history.db")
@@ -182,7 +171,6 @@ def load_past_scans():
 # MAIN PROGRAM
 # ============================================================
 if __name__ == "__main__":
-    # TODO: Get user input with try-except (Step ix)
     target = input("enter target ip: ") or "127.0.0.1"
     try:
         start = int(input("enter start port (1-1024): "))
@@ -196,8 +184,6 @@ if __name__ == "__main__":
     if not 1024 >= end >= start:
         print("invalid input. must be between 1-1024.")
 
-
-    # TODO: After valid input (Step x)
     scanner = PortScanner(target)
     scanner.scan_range(start, end)
     open_ports = scanner.get_open_ports()
@@ -220,4 +206,5 @@ if __name__ == "__main__":
 
 # Q5: New Feature Proposal
 # TODO: Your 2-3 sentence description here... (Part 2, Q5)
+# I would use list comprehension, to output the status of all commonly used ports, from the list at the top.
 # Diagram: See diagram_studentID.png in the repository root
